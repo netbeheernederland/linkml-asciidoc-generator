@@ -46,8 +46,8 @@ a| {% for link in enumeration.see_also %}
 [cols="1,1,5",width=100%]
 |===
 | Value | URI | Description
-{% for val in enumeration.values|sort(attribute="value") %}
-| `{{ val.value }}`
+{% for val in enumeration.values|sort(attribute="name") %}
+| `{{ val.name }}`
 | {% if val.uri %}{{ link_curie(val.uri) }}{% else %}n/a{% endif %}
 | {% if val.description %}+++{{- val.description | trim | replace("|", '\\|') -}}+++{% else %}n/a{% endif %}
 {% endfor -%}
