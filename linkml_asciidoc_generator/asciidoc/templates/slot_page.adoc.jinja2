@@ -20,7 +20,7 @@
 
 {% if slot.uri %}
 | URI
-| {{ link_curie(slot.uri) }}
+| {{ link_uri(slot.uri) }}
 {% endif %}
 |===
 
@@ -29,7 +29,7 @@
 [cols="h,1",width=60%]
 |===
 | URI
-| {% if slot.uri %}{{ link_curie(slot.uri) }}{% else %}n/a{% endif %}
+| {% if slot.uri %}{{ link_uri(slot.uri) }}{% else %}n/a{% endif %}
 | Cardinality
 | `{{ cardinalities(slot) }}`
 | {% if is_relation %}Destination class{% else %}Data type{% endif %}

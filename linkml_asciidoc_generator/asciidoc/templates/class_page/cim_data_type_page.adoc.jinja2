@@ -17,7 +17,7 @@
 
 {% if class_.uri %}
 | URI
-| {{ link_curie(class_.uri) }}
+| {{ link_uri(class_.uri) }}
 {% endif %}
 {% if class_.standard %}
 | CIM standard (perspective)
@@ -62,7 +62,7 @@ a| {% for link in class_.see_also %}
 [cols="h,1",width=60%]
 |===
 | URI
-| {% if slot.uri %}{{ link_curie(slot.uri) }}{% else %}n/a{% endif %}
+| {% if slot.uri %}{{ link_uri(slot.uri) }}{% else %}n/a{% endif %}
 | Cardinality
 | {{ cardinalities(slot) }}
 | Type

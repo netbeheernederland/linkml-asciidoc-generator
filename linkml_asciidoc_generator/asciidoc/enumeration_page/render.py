@@ -4,7 +4,7 @@ from linkml_asciidoc_generator.asciidoc import (
     AsciiDocStr,
     Jinja2TemplateStr,
     read_jinja2_template,
-    link_curie,
+    link_uri,
     xref_class,
     xref_slot,
 )
@@ -21,7 +21,7 @@ def render_enumeration_page(
 
     content = template.render(
         enumeration=enumeration_page.enumeration,
-        link_curie=partial(link_curie, prefixes=enumeration_page.enumeration.prefixes),
+        link_uri=partial(link_uri, prefixes=enumeration_page.enumeration.prefixes),
         xref_class=xref_class,
         xref_slot=xref_slot,
     )

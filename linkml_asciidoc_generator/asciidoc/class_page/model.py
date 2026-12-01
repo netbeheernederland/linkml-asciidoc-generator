@@ -3,8 +3,6 @@ from linkml_asciidoc_generator.asciidoc import (
     Resource,
     Jinja2TemplateFile,
     Element,
-    CURIE,
-    URI,
     Page,
     PrefixesMap,
     SkosMapping,

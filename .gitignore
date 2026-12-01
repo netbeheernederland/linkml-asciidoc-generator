@@ -164,6 +164,7 @@ cython_debug/
 
 # Generated artefacts
 /output/
+/docs/
 
 # Vim
 *.swp

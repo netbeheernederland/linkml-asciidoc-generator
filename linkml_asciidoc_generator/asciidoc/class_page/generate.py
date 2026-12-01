@@ -26,6 +26,7 @@ from linkml_asciidoc_generator.asciidoc import (
     get_standard_for_class,
     is_cim_data_type,
     generate_used_by,
+    generate_uri,
 )
 
 
@@ -62,16 +63,18 @@ def _generate_data_type(slot_range) -> LinkMLPrimitive | LinkMLEnumeration:
     return slot_range
 
 
-def _generate_attribute(slot_owner: LinkMLSlotOwner, slot: LinkMLSlot) -> Attribute:
+def _generate_attribute(
+    slot_owner: LinkMLSlotOwner, slot: LinkMLSlot, schema: LinkMLSchema
+) -> Attribute:
     return Attribute(
         name=slot._meta["name"],
         data_type=_generate_data_type(slot.range),
         inherited_from=slot_owner,
         description=slot.description,
-        uri=slot.slot_uri,
+        uri=generate_uri(slot.slot_uri, schema.prefixes),
         min_cardinality=_get_min_cardinality(slot),
         max_cardinality=_get_max_cardinality(slot),
-        skos_mappings=get_skos_mappings(slot),
+        skos_mappings=get_skos_mappings(slot, schema),
         see_also=slot.see_also,
     )
 
@@ -88,7 +91,7 @@ def _generate_relation(
             is_mixin=bool(target_class.mixin),
             is_cim_data_type=is_cim_data_type(target_class),
             description=target_class.description,
-            uri=target_class.class_uri,
+            uri=generate_uri(target_class.class_uri, schema.prefixes),
             ancestors=[],
             descendants=[],
             attributes=[],
@@ -98,10 +101,10 @@ def _generate_relation(
         ),
         inherited_from=slot_owner,
         description=slot.description,
-        uri=slot.slot_uri,
+        uri=generate_uri(slot.slot_uri, schema.prefixes),
         min_cardinality=_get_min_cardinality(slot),
         max_cardinality=_get_max_cardinality(slot),
-        skos_mappings=get_skos_mappings(slot),
+        skos_mappings=get_skos_mappings(slot, schema),
         see_also=slot.see_also,
     )
 
@@ -114,12 +117,14 @@ def generate_class(class_: LinkMLClass, schema: LinkMLSchema, config: Config) ->
         is_root=bool(class_.tree_root),
         is_cim_data_type=is_cim_data_type(class_),
         description=class_.description,
-        uri=class_.class_uri,
+        uri=generate_uri(class_.class_uri, schema.prefixes),
         ancestors=[c._meta["name"] for c in get_ancestors(class_, schema)],
         descendants=[c._meta["name"] for c in get_descendants(class_, schema)],
         used_by=generate_used_by(class_, schema),
         attributes=[
-            _generate_attribute(a[0] if a[0] != class_._meta["name"] else None, a[1])
+            _generate_attribute(
+                a[0] if a[0] != class_._meta["name"] else None, a[1], schema
+            )
             for a in get_attributes(class_, schema)
         ],
         relations=[
@@ -130,7 +135,7 @@ def generate_class(class_: LinkMLClass, schema: LinkMLSchema, config: Config) ->
         ],
         prefixes=schema.prefixes,
         standard=get_standard_for_class(class_),
-        skos_mappings=get_skos_mappings(class_),
+        skos_mappings=get_skos_mappings(class_, schema),
         see_also=class_.see_also,
     )
 

@@ -16,7 +16,7 @@
 | Enumeration
 {% if enumeration.uri %}
 | URI
-| {{ link_curie(enumeration.uri) }}
+| {{ link_uri(enumeration.uri) }}
 {% endif %}
 {% if enumeration.standard %}
 | CIM standard (perspective)
@@ -48,7 +48,7 @@ a| {% for link in enumeration.see_also %}
 | Value | URI | Description
 {% for val in enumeration.values|sort(attribute="name") %}
 | `{{ val.name }}`
-| {% if val.uri %}{{ link_curie(val.uri) }}{% else %}n/a{% endif %}
+| {% if val.uri %}{{ link_uri(val.uri) }}{% else %}n/a{% endif %}
 | {% if val.description %}+++{{- val.description | trim | replace("|", '\\|') -}}+++{% else %}n/a{% endif %}
 {% endfor -%}
 |===

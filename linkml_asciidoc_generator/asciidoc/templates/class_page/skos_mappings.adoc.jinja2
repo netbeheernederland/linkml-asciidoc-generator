@@ -1,7 +1,7 @@
 {% for skos_verb, terms in skos_mappings.items() %}
-{{ link_curie(skos_verb.value.curie, label=skos_verb.value.label) }}::
+{{ link_uri(skos_verb.value.uri, label=skos_verb.value.label) }}::
 [unstyled]
 {% for term in terms %}
-* {{ link_curie(term, label=label_for(term)) }}{% if loop.last %} +{% endif %}
+* {{ link_uri(term, label=label_for(term)) }}{% if loop.last %} +{% endif %}
 {% endfor %}
 {% endfor %}

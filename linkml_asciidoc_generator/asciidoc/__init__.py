@@ -1,5 +1,6 @@
 import os.path
 from dataclasses import dataclass
+from functools import partial
 from os import PathLike
 from enum import Enum, auto
 from typing import NamedTuple
@@ -44,17 +45,17 @@ type PrefixesMap = dict[CURIEPrefix, URI]
 type UsedByMap = dict[LinkMLClassName, list[LinkMLSlotName]]
 
 
-class LabeledCURIE(NamedTuple):
-    curie: CURIE
+class LabeledURI(NamedTuple):
+    uri: URI
     label: str
 
 
 class SkosVerb(Enum):
-    EXACT_MATCH = LabeledCURIE("skos:exactMatch", "has exact match")
-    CLOSE_MATCH = LabeledCURIE("skos:closeMatch", "has close match")
-    NARROW_MATCH = LabeledCURIE("skos:narrowMatch", "has narrower match")
-    BROAD_MATCH = LabeledCURIE("skos:broadMatch", "has broader match")
-    MAPPING_RELATION = LabeledCURIE("skos:mappingRelation", "is related to")
+    EXACT_MATCH = LabeledURI(SKOS.exactMatch, "has exact match")
+    CLOSE_MATCH = LabeledURI(SKOS.closeMatch, "has close match")
+    NARROW_MATCH = LabeledURI(SKOS.narrowMatch, "has narrower match")
+    BROAD_MATCH = LabeledURI(SKOS.broadMatch, "has broader match")
+    MAPPING_RELATION = LabeledURI(SKOS.mappingRelation, "is related to")
 
 
 type SkosMapping = dict[SkosVerb, list[CURIE]]
@@ -69,10 +70,11 @@ class PageKind(Enum):
     TYPE_PAGE = auto()
 
 
-PREFIXES_NOT_TO_LINK = {
-    "cim",
-    "this",
-    "ck",
+NON_RESOLVABLE_BASE_URIS = {
+    "https://cim.ucaiug.io/ns#",
+    "http://data.netbeheernederland.nl/capaciteitskaart/def#",
+    "https://cim.ucaiug.io/ns/nl#",
+    "http://modellen.netbeheernederland.nl/nbnl-equipment/",
 }  # TODO: This is horrible, especially since it affects _all_ schemas.
 
 
@@ -145,7 +147,7 @@ class Resource:
 class Element:
     name: LinkMLElementName
     prefixes: PrefixesMap = None
-    uri: CURIE | None = None
+    uri: URI | None = None
     description: str | None = None
     standard: CIMStandard | None = None
     used_by: UsedByMap | None = None
@@ -157,6 +159,27 @@ class Element:
 class Page(Resource):
     title: str
     template: Jinja2TemplateFile
+
+
+def is_curie(uri_or_curie: URI | CURIE) -> bool:
+    return len(uri_or_curie.split(":")) == 2
+
+
+def generate_uri(uri_or_curie: URI | CURIE, prefixes: PrefixesMap) -> URI:
+    if is_curie(uri_or_curie):
+        uri = curie_to_uri(uri_or_curie, prefixes)
+    else:
+        uri = uri_or_curie
+
+    return uri
+
+
+def curie_to_uri(curie: CURIE, prefixes: PrefixesMap) -> URI:
+    prefix, ncname = curie.split(":")
+    base_uri = prefixes[prefix]
+    uri = f"{base_uri}{ncname}"
+
+    return uri
 
 
 def read_jinja2_template(
@@ -199,19 +222,50 @@ def _xref_resource(name: ResourceName, kind: PageKind) -> AsciiDocStr:
     return f"xref::{resource_id}[`{name}`]"
 
 
-def link_curie(
-    curie: CURIE, prefixes: PrefixesMap, label: str | None = None
+def uri_to_curie(uri: URI, prefixes: PrefixesMap) -> CURIE:
+    prefix = None
+    for _prefix, base_uri in prefixes.items():
+        if uri.startswith(base_uri):
+            prefix = _prefix
+            break
+
+    if prefix is None:
+        raise ValueError(
+            "Please pass in a valid CURIE which has a prefix registered in the schema."
+        )
+
+    ncname = uri.split(base_uri)[1]
+    curie = f"{prefix}:{ncname}"
+
+    return curie
+
+
+def link_uri(
+    uri: URI,
+    prefixes: PrefixesMap,
+    label: str | None = None,
+    as_curie: bool = True,
 ) -> AsciiDocStr:
-    prefix, ncname = curie.split(":")
-    base_uri = prefixes[prefix]
-
     if not label:
-        label = f"`{curie}`"
+        label = uri
+        if as_curie:
+            try:
+                label = uri_to_curie(uri, prefixes)
+            except ValueError:
+                pass
 
-    if prefix in PREFIXES_NOT_TO_LINK:
-        return label
+    if is_resolvable(uri):
+        return f"{uri}[`{label}`]"
     else:
-        return f"{base_uri}{ncname}[{label}]"
+        return f"`{label}`"
+
+
+def is_resolvable(uri: URI) -> bool:
+    # TODO: Better done with actual requests, but better think about performance and impact on servers.
+    for base_uri in NON_RESOLVABLE_BASE_URIS:
+        if uri.startswith(base_uri):
+            return False
+    return True  # CWA: If not specified to not be resolvable, assume it is.
 
 
 def xref_class(class_name: ResourceName) -> AsciiDocStr:
@@ -270,19 +324,20 @@ def get_standard_for_enumeration(enum: LinkMLEnumeration) -> CIMStandard | None:
     return None
 
 
-def get_skos_mappings(element: LinkMLElement) -> SkosMapping:
+def get_skos_mappings(element: LinkMLElement, schema: LinkMLSchema) -> SkosMapping:
     mappings = {}
+    uri_for = partial(generate_uri, prefixes=schema.prefixes)
 
     if element.exact_mappings:
-        mappings[SkosVerb.EXACT_MATCH] = element.exact_mappings
+        mappings[SkosVerb.EXACT_MATCH] = list(map(uri_for, element.exact_mappings))
     if element.close_mappings:
-        mappings[SkosVerb.CLOSE_MATCH] = element.close_mappings
+        mappings[SkosVerb.CLOSE_MATCH] = list(map(uri_for, element.close_mappings))
     if element.narrow_mappings:
-        mappings[SkosVerb.NARROW_MATCH] = element.narrow_mappings
+        mappings[SkosVerb.NARROW_MATCH] = list(map(uri_for, element.narrow_mappings))
     if element.broad_mappings:
-        mappings[SkosVerb.BROAD_MATCH] = element.broad_mappings
+        mappings[SkosVerb.BROAD_MATCH] = list(map(uri_for, element.broad_mappings))
     if element.mappings:
-        mappings[SkosVerb.MAPPING_RELATION] = element.mappings
+        mappings[SkosVerb.MAPPING_RELATION] = list(map(uri_for, element.mappings))
 
     return mappings
 
@@ -310,17 +365,7 @@ def generate_used_by(
     return used_by_classes
 
 
-def resolve_curie(curie: CURIE, prefixes: PrefixesMap) -> URI:
-    prefix, ncname = curie.split(":")
-    base_uri = prefixes[prefix]
-    uri = f"{base_uri}{ncname}"
-
-    return uri
-
-
-def label_for(curie: str, prefixes: PrefixesMap) -> str:
-    uri = resolve_curie(curie, prefixes)
-
+def label_for(uri: URI) -> str:
     g = Graph()
     g.parse("https://begrippen.netbeheernederland.nl/begrippenkader.ttl")
 
