@@ -20,66 +20,50 @@ from linkml_asciidoc_generator.linkml.model import (
 type PositiveInt = int
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Slot(Element):
     pass
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Relation(Slot):
     destination_class: "Class"
     inherited_from: LinkMLClassName | None = None
-    description: str | None = None
-    uri: CURIE | None = None
     min_cardinality: int = 0
     max_cardinality: PositiveInt | None = None
-    skos_mappings: SkosMapping | None = None
-    see_also: list[URI] | None = None
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Attribute(Slot):
     data_type: LinkMLPrimitive | LinkMLClassName
     inherited_from: LinkMLClassName | None = None
-    description: str | None = None
-    uri: CURIE | None = None
     min_cardinality: int = 0
     max_cardinality: PositiveInt | None = None
-    skos_mappings: SkosMapping | None = None
-    see_also: list[URI] | None = None
 
 
-@dataclass
-class Class:
-    name: LinkMLElementName
+@dataclass(kw_only=True)
+class Class(Element):
     descendants: list[LinkMLClassName]
     ancestors: list[LinkMLClassName]
     relations: list[Relation]
     attributes: list[Attribute]
-    prefixes: PrefixesMap
-    used_by: UsedByMap | None = None
-    uri: CURIE | None = None
     is_abstract: bool = False
     is_mixin: bool = False
     is_cim_data_type: bool = False
     is_root: bool = False
-    standard: CIMStandard | None = None
-    description: str | None = None
-    skos_mappings: SkosMapping | None = None
-    see_also: list[URI] | None = None
 
 
-@dataclass
+@dataclass(kw_only=True)
 class D2Diagram(Resource):
     template: Jinja2TemplateFile
 
 
-@dataclass
+@dataclass(kw_only=True)
 class RelationsDiagram(D2Diagram):
     class_: Class
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ClassPage(Page):
     class_: Class
     relations_diagram: RelationsDiagram | None = None

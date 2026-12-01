@@ -25,7 +25,6 @@ from linkml_asciidoc_generator.asciidoc.standard_mapping import (
 )
 from linkml_asciidoc_generator.config import Config
 
-
 LINKML_META_BASE_URI = "https://w3id.org/linkml/"
 
 type ResourceName = str
@@ -44,9 +43,11 @@ type HexColor = str
 type PrefixesMap = dict[CURIEPrefix, URI]
 type UsedByMap = dict[LinkMLClassName, list[LinkMLSlotName]]
 
+
 class LabeledCURIE(NamedTuple):
     curie: CURIE
     label: str
+
 
 class SkosVerb(Enum):
     EXACT_MATCH = LabeledCURIE("skos:exactMatch", "has exact match")
@@ -135,24 +136,35 @@ CIM_DATA_TYPES = [
 ]
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Resource:
     name: ResourceName
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Element:
     name: LinkMLElementName
+    prefixes: PrefixesMap = None
+    uri: CURIE | None = None
+    description: str | None = None
+    standard: CIMStandard | None = None
+    used_by: UsedByMap | None = None
+    skos_mappings: SkosMapping | None = None
+    see_also: list[URI] | None = None
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Page(Resource):
     title: str
     template: Jinja2TemplateFile
 
 
-def read_jinja2_template(template_path: RelativeFilePath, config: Config) -> Jinja2TemplateStr:
-    jinja2_env = jinja2.Environment(loader=jinja2.FileSystemLoader(config["templates"]["dir"]))
+def read_jinja2_template(
+    template_path: RelativeFilePath, config: Config
+) -> Jinja2TemplateStr:
+    jinja2_env = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(config["templates"]["dir"])
+    )
     template = jinja2_env.get_template(config["templates"][template_path])
 
     return template
@@ -187,7 +199,9 @@ def _xref_resource(name: ResourceName, kind: PageKind) -> AsciiDocStr:
     return f"xref::{resource_id}[`{name}`]"
 
 
-def link_curie(curie: CURIE, prefixes: PrefixesMap, label: str | None = None) -> AsciiDocStr:
+def link_curie(
+    curie: CURIE, prefixes: PrefixesMap, label: str | None = None
+) -> AsciiDocStr:
     prefix, ncname = curie.split(":")
     base_uri = prefixes[prefix]
 
@@ -313,4 +327,3 @@ def label_for(curie: str, prefixes: PrefixesMap) -> str:
     for subj, pred, obj in g:
         if subj == URIRef(uri) and pred == SKOS.prefLabel:
             return obj
-

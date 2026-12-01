@@ -21,7 +21,7 @@ def _generate_enumeration_value(
 ) -> EnumerationValue:
     pv: LinkMLEnumerationValue = enum.permissible_values[pv_name]
     enumeration_value = EnumerationValue(description=pv.description,
-                                         value=pv_name, uri=pv.meaning)
+                                         name=pv_name, uri=pv.meaning)
 
     return enumeration_value
 
