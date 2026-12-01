@@ -262,6 +262,10 @@ def link_uri(
 
 def is_resolvable(uri: URI) -> bool:
     # TODO: Better done with actual requests, but better think about performance and impact on servers.
+
+    if uri.startswith("urn:"):
+        return False
+
     for base_uri in NON_RESOLVABLE_BASE_URIS:
         if uri.startswith(base_uri):
             return False
