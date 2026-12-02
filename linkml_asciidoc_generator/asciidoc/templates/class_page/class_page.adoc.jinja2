@@ -86,7 +86,7 @@ a| {{ cardinalities(slot) }} +
 | {{ cardinalities(slot) }}
 | Type
 a| {% if slot.destination_class %}{{ link_dest_classes(slot.destination_class) }}{% elif slot.data_type is none %}_n/a_{% else %}{{ xref_type(slot.data_type) }}{% endif %}
-{% if slot.inherited_from %}
+{% if slot.inherited_from != class_.name %}
 | Inherited from
 | {{ xref_class(slot.inherited_from) }}
 {% endif %}
