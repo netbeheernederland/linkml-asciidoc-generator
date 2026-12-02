@@ -6,6 +6,14 @@ def _set_names(elements) -> None:
         el._meta["name"] = name
 
 
+def _set_attribute_owners(class_) -> None:
+    if not class_.attributes:
+        return
+
+    for name, slot in class_.attributes.items():
+        slot._meta["owner"] = class_._meta["name"]
+
+
 def parse_linkml_schema(schema_dict: dict) -> LinkMLSchema:
     schema = LinkMLSchema.model_validate(schema_dict)
 
@@ -16,9 +24,11 @@ def parse_linkml_schema(schema_dict: dict) -> LinkMLSchema:
     _set_names(schema.enums or {})
     _set_names(schema.subsets or {})
 
-    # Set name for slots and attributes used in classes.
     for class_ in (schema.classes or {}).values():
+        # Set names for class attributes.
         _set_names(class_.attributes or {})
-        _set_names(class_.slot_usage or {})
+
+        # Set owning class of attributes.
+        _set_attribute_owners(class_)
 
     return schema

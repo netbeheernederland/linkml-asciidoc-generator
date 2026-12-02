@@ -25,7 +25,6 @@ LinkMLSchema = SchemaDefinition
 LinkMLElementName = str
 LinkMLSlotName = str
 LinkMLClassName = str
-LinkMLSlotOwner = ClassDefinition
 
 
 class LinkMLPrimitive(Enum):

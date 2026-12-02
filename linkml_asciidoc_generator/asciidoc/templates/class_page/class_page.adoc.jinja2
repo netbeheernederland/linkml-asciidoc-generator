@@ -65,7 +65,7 @@ a| {% for link in class_.see_also %}
 a| {{ cardinalities(slot) }} +
 {% if slot.destination_class %}{{ link_dest_classes(slot.destination_class) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}_n/a_{% endif %}
 | {% if slot.description %}+++{{- slot.description | trim | replace("|", '\\|') | truncate(128) -}}+++{% else %}_n/a_{% endif %}
-| {% if slot.inherited_from is not none %}{{ xref_class(slot.inherited_from) }}{% else %}_n/a_{% endif %}
+| {% if slot.inherited_from != class_.name %}{{ xref_class(slot.inherited_from) }}{% else %}_n/a_{% endif %}
 {% endfor -%}
 |===
 

@@ -1,10 +1,11 @@
 from operator import attrgetter
+from functools import reduce
 from linkml_asciidoc_generator.linkml.model import (
     LinkMLClass,
     LinkMLSchema,
     LinkMLSlot,
+    LinkMLSlotName,
     LinkMLClassName,
-    LinkMLSlotOwner,
 )
 from typing import Iterator
 
@@ -47,78 +48,26 @@ def is_attribute(slot: LinkMLSlot, schema: LinkMLSchema) -> bool:
     return not is_relation(slot, schema)
 
 
-def get_inherited_slots(
-    class_: LinkMLClass, schema: LinkMLSchema
-) -> dict[LinkMLSlotOwner, LinkMLSlot]:
-    slots = []
-    for ancestor in ancestors(class_, schema):
+def slots(
+    class_: LinkMLClass, schema: LinkMLSchema, include_inherited: bool = True
+) -> list[LinkMLSlot]:
+    def _accumulate(slots, ancestor):
         if not ancestor.attributes:
-            continue
+            return slots
 
-        ancestor_slots = list(ancestor.attributes.values())
-        slots.extend(
-            (ancestor._meta["name"], ancestor_slot) for ancestor_slot in ancestor_slots
-        )
+        new_slots = [*slots]
+        for ancestor_slot_name, ancestor_slot in ancestor.attributes.items():
+            if any(slot._meta["name"] == ancestor_slot_name for slot in slots):
+                continue
+            new_slots.append(ancestor_slot)
+        return new_slots
 
-    return slots
+    try:
+        _slots = list(class_.attributes.values())
+    except AttributeError:
+        _slots = []
 
-
-def get_relations(
-    class_: LinkMLClass,
-    schema: LinkMLSchema,
-    include_inherited: bool = True,
-    # ) -> dict[LinkMLSlotOwner, LinkMLSlot]:
-) -> list[tuple[LinkMLSlotOwner, LinkMLSlot]]:
-    # TODO: Expand this so that this also covers `slots` and `slot_usage` (if we allow that one as well).
-    class_name = class_._meta["name"]
-    _relations = []
-
-    if class_.attributes:
-        _relations.extend(
-            zip(
-                [class_name] * len(class_.attributes),
-                filter(lambda s: is_relation(s, schema), class_.attributes.values()),
-            )
-        )
-
-    if include_inherited:
-        _relations += list(
-            filter(
-                lambda s: is_relation(s[1], schema),
-                get_inherited_slots(class_, schema),
-            )
-        )
-
-    # TODO: Filter double _values_ from tuples
-
-    return _relations
-
-
-def get_attributes(
-    class_: LinkMLClass,
-    schema: LinkMLSchema,
-    include_inherited: bool = True,
-) -> list[tuple[LinkMLSlotOwner, LinkMLSlot]]:
-    # TODO: Expand this so that this also covers `slots` and `slot_usage` (if we allow that one as well).
-    class_name = class_._meta["name"]
-    _attributes = []
-
-    if class_.attributes:
-        _attributes.extend(
-            zip(
-                [class_name] * len(class_.attributes),
-                filter(lambda s: is_attribute(s, schema), class_.attributes.values()),
-            )
-        )
-
-    if include_inherited:
-        _attributes += list(
-            filter(
-                lambda s: is_attribute(s[1], schema),
-                get_inherited_slots(class_, schema),
-            )
-        )
-
-    # TODO: Filter double _values_ from tuples
-
-    return _attributes
+    if not include_inherited:
+        return _slots
+    else:
+        return list(reduce(_accumulate, ancestors(class_, schema), _slots))

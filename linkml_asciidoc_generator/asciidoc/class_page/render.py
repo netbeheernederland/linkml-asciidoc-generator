@@ -87,7 +87,7 @@ def _get_class_color(class_: Class, config: Config) -> HexColor:
 
 def _get_sorted_slots_for_table(class_: Class, slots: list[Slot]) -> list[Slot]:
     slots_for_table = []
-    for class_name in [None] + class_.ancestors:
+    for class_name in [class_.name] + class_.ancestors:
         slots_for_table += sorted(
             [s for s in slots if s.inherited_from == class_name], key=attrgetter("name")
         )

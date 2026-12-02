@@ -3,7 +3,6 @@ from linkml_asciidoc_generator.linkml.model import (
     LinkMLClass,
     LinkMLEnumeration,
     LinkMLSlot,
-    LinkMLSlotOwner,
     LinkMLSchema,
     LinkMLPrimitive,
 )
@@ -19,8 +18,9 @@ from linkml_asciidoc_generator.asciidoc.class_page.model import (
 from linkml_asciidoc_generator.linkml.query import (
     ancestors,
     descendants,
-    get_relations,
-    get_attributes,
+    slots,
+    is_attribute,
+    is_relation,
 )
 from linkml_asciidoc_generator.asciidoc import (
     get_skos_mappings,
@@ -64,13 +64,11 @@ def _generate_data_type(slot_range) -> LinkMLPrimitive | LinkMLEnumeration:
     return slot_range
 
 
-def _generate_attribute(
-    slot_owner: LinkMLSlotOwner, slot: LinkMLSlot, schema: LinkMLSchema
-) -> Attribute:
+def _generate_attribute(slot: LinkMLSlot, schema: LinkMLSchema) -> Attribute:
     return Attribute(
         name=slot._meta["name"],
         data_type=_generate_data_type(slot.range),
-        inherited_from=slot_owner,
+        inherited_from=slot._meta["owner"],
         description=slot.description,
         uri=generate_uri(slot.slot_uri, schema.prefixes),
         min_cardinality=_get_min_cardinality(slot),
@@ -80,16 +78,14 @@ def _generate_attribute(
     )
 
 
-def _generate_relation(
-    slot_owner: LinkMLSlotOwner, slot: LinkMLSlot, schema: LinkMLSchema, config: Config
-) -> Relation:
+def _generate_relation(slot: LinkMLSlot, schema: LinkMLSchema) -> Relation:
     if slot.any_of:
         target_classes = [
             schema.classes[r] for r in map(attrgetter("range"), slot.any_of)
         ]
     else:
         target_classes = [schema.classes[slot.range]]
-    
+
     return Relation(
         name=slot._meta["name"],
         destination_class=[
@@ -109,7 +105,7 @@ def _generate_relation(
             )
             for target_class in target_classes
         ],
-        inherited_from=slot_owner,
+        inherited_from=slot._meta["owner"],
         description=slot.description,
         uri=generate_uri(slot.slot_uri, schema.prefixes),
         min_cardinality=_get_min_cardinality(slot),
@@ -132,16 +128,14 @@ def generate_class(class_: LinkMLClass, schema: LinkMLSchema, config: Config) ->
         descendants=[c._meta["name"] for c in descendants(class_, schema)],
         used_by=generate_used_by(class_, schema),
         attributes=[
-            _generate_attribute(
-                a[0] if a[0] != class_._meta["name"] else None, a[1], schema
-            )
-            for a in get_attributes(class_, schema)
+            _generate_attribute(s, schema)
+            for s in slots(class_, schema)
+            if is_attribute(s, schema)
         ],
         relations=[
-            _generate_relation(
-                r[0] if r[0] != class_._meta["name"] else None, r[1], schema, config
-            )
-            for r in get_relations(class_, schema)
+            _generate_relation(s, schema)
+            for s in slots(class_, schema)
+            if is_relation(s, schema)
         ],
         prefixes=schema.prefixes,
         standard=get_standard_for_class(class_),
