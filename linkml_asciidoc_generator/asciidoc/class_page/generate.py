@@ -17,8 +17,8 @@ from linkml_asciidoc_generator.asciidoc.class_page.model import (
     PositiveInt,
 )
 from linkml_asciidoc_generator.linkml.query import (
-    get_ancestors,
-    get_descendants,
+    ancestors,
+    descendants,
     get_relations,
     get_attributes,
 )
@@ -128,8 +128,8 @@ def generate_class(class_: LinkMLClass, schema: LinkMLSchema, config: Config) ->
         is_cim_data_type=is_cim_data_type(class_),
         description=class_.description,
         uri=generate_uri(class_.class_uri, schema.prefixes),
-        ancestors=[c._meta["name"] for c in get_ancestors(class_, schema)],
-        descendants=[c._meta["name"] for c in get_descendants(class_, schema)],
+        ancestors=[c._meta["name"] for c in ancestors(class_, schema)],
+        descendants=[c._meta["name"] for c in descendants(class_, schema)],
         used_by=generate_used_by(class_, schema),
         attributes=[
             _generate_attribute(

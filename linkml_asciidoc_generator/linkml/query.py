@@ -20,10 +20,8 @@ def get_superclass(class_: LinkMLClass, schema: LinkMLSchema) -> LinkMLClass | N
     return get_class(class_.is_a, schema)
 
 
-def get_descendants(class_: LinkMLClass, schema: LinkMLSchema) -> list[LinkMLClass]:
-    return list(
-        filter(lambda c: c.is_a == class_._meta["name"], schema.classes.values())
-    )
+def descendants(class_: LinkMLClass, schema: LinkMLSchema) -> list[LinkMLClass]:
+    yield from filter(lambda c: c.is_a == class_._meta["name"], schema.classes.values())
 
 
 def ancestors(class_: LinkMLClass, schema: LinkMLSchema) -> Iterator[LinkMLClass]:
