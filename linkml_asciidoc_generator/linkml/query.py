@@ -6,6 +6,7 @@ from linkml_asciidoc_generator.linkml.model import (
     LinkMLClassName,
     LinkMLSlotOwner,
 )
+from typing import Iterator
 
 
 def get_class(name: LinkMLClassName, schema: LinkMLSchema) -> LinkMLClass | None:
@@ -25,18 +26,12 @@ def get_descendants(class_: LinkMLClass, schema: LinkMLSchema) -> list[LinkMLCla
     )
 
 
-def get_ancestors(class_: LinkMLClass, schema: LinkMLSchema) -> list[LinkMLClass]:
-    """Superclasses of the given class.
-
-    The list of superclasses is ordered starting with the nearest.
-    """
-
+def ancestors(class_: LinkMLClass, schema: LinkMLSchema) -> Iterator[LinkMLClass]:
     superclass = get_superclass(class_, schema)
 
-    if superclass is None:
-        return []
-    else:
-        return [superclass] + get_ancestors(superclass, schema)
+    while superclass is not None:
+        yield superclass
+        superclass = get_superclass(superclass, schema)
 
 
 def is_relation(slot: LinkMLSlot, schema: LinkMLSchema) -> bool:
@@ -58,7 +53,7 @@ def get_inherited_slots(
     class_: LinkMLClass, schema: LinkMLSchema
 ) -> dict[LinkMLSlotOwner, LinkMLSlot]:
     slots = []
-    for ancestor in get_ancestors(class_, schema):
+    for ancestor in ancestors(class_, schema):
         if not ancestor.attributes:
             continue
 
