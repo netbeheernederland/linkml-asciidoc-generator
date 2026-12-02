@@ -1,3 +1,7 @@
+{% macro link_dest_classes(dest_classes) %}
+{{ dest_classes | map(attribute="name") | map("xref_class") | join(" \| ") }}
+{% endmacro %}
+
 {%- if class_.title -%}
     {%- set title = class_.title -%}
 {%- else -%}
@@ -43,7 +47,7 @@ a| {% for link in class_.see_also %}
 {% for slot in slots_for_table %}
 | `{{ slot.name }}`
 | {{ cardinalities(slot) }} +
-{% if slot.destination_class %}{{ xref_class(slot.destination_class.name) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}_n/a_{% endif %}
+{% if slot.destination_class %}{{ link_dest_classes(slot.destination_class) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}_n/a_{% endif %}
 //| +++{{- slot.description | trim | replace("|", '\\|') | truncate(100, False) -}}+++
 | {% if slot.description %}+++{{- slot.description | trim | replace("|", '\\|') -}}+++{% else %}n/a{% endif %}
 {% endfor -%}
@@ -66,7 +70,7 @@ a| {% for link in class_.see_also %}
 | Cardinality
 | {{ cardinalities(slot) }}
 | Type
-| {% if slot.destination_class %}{{ xref_class(slot.destination_class.name) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}n/a{% endif %}
+| {% if slot.destination_class %}{{ link_dest_classes(slot.destination_class) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}n/a{% endif %}
 |===
 {% endfor %}
 ////

@@ -25,7 +25,7 @@ class Slot(Element):
 
 @dataclass(kw_only=True)
 class Relation(Slot):
-    destination_class: "Class"
+    destination_class: list["Class"]
     inherited_from: LinkMLClassName | None = None
     min_cardinality: int = 0
     max_cardinality: PositiveInt | None = None

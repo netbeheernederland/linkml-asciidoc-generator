@@ -1,3 +1,4 @@
+from operator import attrgetter
 from linkml_asciidoc_generator.linkml.model import (
     LinkMLClass,
     LinkMLSchema,
@@ -41,7 +42,10 @@ def get_ancestors(class_: LinkMLClass, schema: LinkMLSchema) -> list[LinkMLClass
 def is_relation(slot: LinkMLSlot, schema: LinkMLSchema) -> bool:
     """Checks whether the given slot is a relationship or not."""
 
-    return slot.range in schema.classes
+    if slot.any_of:
+        return all(r in schema.classes for r in map(attrgetter("range"), slot.any_of))
+    else:
+        return slot.range in schema.classes
 
 
 def is_attribute(slot: LinkMLSlot, schema: LinkMLSchema) -> bool:

@@ -1,3 +1,4 @@
+from operator import attrgetter
 from linkml_asciidoc_generator.linkml.model import (
     LinkMLClass,
     LinkMLEnumeration,
@@ -82,23 +83,32 @@ def _generate_attribute(
 def _generate_relation(
     slot_owner: LinkMLSlotOwner, slot: LinkMLSlot, schema: LinkMLSchema, config: Config
 ) -> Relation:
-    target_class = schema.classes[slot.range]
+    if slot.any_of:
+        target_classes = [
+            schema.classes[r] for r in map(attrgetter("range"), slot.any_of)
+        ]
+    else:
+        target_classes = [schema.classes[slot.range]]
+    
     return Relation(
         name=slot._meta["name"],
-        destination_class=Class(
-            name=target_class._meta["name"],
-            is_abstract=bool(target_class.abstract),
-            is_mixin=bool(target_class.mixin),
-            is_cim_data_type=is_cim_data_type(target_class),
-            description=target_class.description,
-            uri=generate_uri(target_class.class_uri, schema.prefixes),
-            ancestors=[],
-            descendants=[],
-            attributes=[],
-            relations=[],  # No need for these, and can cause recursion errors such as with `Terminal.topologicalNodes <-> TopologicalNode.terminal``
-            prefixes=schema.prefixes,
-            standard=get_standard_for_class(target_class),
-        ),
+        destination_class=[
+            Class(
+                name=target_class._meta["name"],
+                is_abstract=bool(target_class.abstract),
+                is_mixin=bool(target_class.mixin),
+                is_cim_data_type=is_cim_data_type(target_class),
+                description=target_class.description,
+                uri=generate_uri(target_class.class_uri, schema.prefixes),
+                ancestors=[],
+                descendants=[],
+                attributes=[],
+                relations=[],  # No need for these, and can cause recursion errors such as with `Terminal.topologicalNodes <-> TopologicalNode.terminal``
+                prefixes=schema.prefixes,
+                standard=get_standard_for_class(target_class),
+            )
+            for target_class in target_classes
+        ],
         inherited_from=slot_owner,
         description=slot.description,
         uri=generate_uri(slot.slot_uri, schema.prefixes),

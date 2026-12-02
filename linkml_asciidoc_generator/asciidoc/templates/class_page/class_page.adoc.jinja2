@@ -1,3 +1,7 @@
+{% macro link_dest_classes(dest_classes) %}
+{{ dest_classes | map(attribute="name") | map("xref_class") | join(" \| ") }}
+{% endmacro %}
+
 {%- if class_.title -%}
     {%- set title = class_.title -%}
 {%- else -%}
@@ -58,8 +62,8 @@ a| {% for link in class_.see_also %}
 {% for slot in slots_for_table %}
 | <<{{ slot.name }},`{{ slot.name }}`>>
 //| [[slots_table.{{ slot.name }}]]<<{{ slot.name }},`{{ slot.name }}`>>
-| {{ cardinalities(slot) }} +
-{% if slot.destination_class %}{{ xref_class(slot.destination_class.name) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}_n/a_{% endif %}
+a| {{ cardinalities(slot) }} +
+{% if slot.destination_class %}{{ link_dest_classes(slot.destination_class) }}{% elif slot.data_type %}{{ xref_type(slot.data_type) }}{% else %}_n/a_{% endif %}
 | {% if slot.description %}+++{{- slot.description | trim | replace("|", '\\|') | truncate(128) -}}+++{% else %}_n/a_{% endif %}
 | {% if slot.inherited_from is not none %}{{ xref_class(slot.inherited_from) }}{% else %}_n/a_{% endif %}
 {% endfor -%}
@@ -81,7 +85,7 @@ a| {% for link in class_.see_also %}
 | Cardinality
 | {{ cardinalities(slot) }}
 | Type
-| {% if slot.destination_class %}{{ xref_class(slot.destination_class.name) }}{% elif slot.data_type is none %}_n/a_{% else %}{{ xref_type(slot.data_type) }}{% endif %}
+a| {% if slot.destination_class %}{{ link_dest_classes(slot.destination_class) }}{% elif slot.data_type is none %}_n/a_{% else %}{{ xref_type(slot.data_type) }}{% endif %}
 {% if slot.inherited_from %}
 | Inherited from
 | {{ xref_class(slot.inherited_from) }}

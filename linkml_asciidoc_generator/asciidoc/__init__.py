@@ -188,6 +188,7 @@ def read_jinja2_template(
     jinja2_env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(config["templates"]["dir"])
     )
+    jinja2_env.filters["xref_class"] = xref_class
     template = jinja2_env.get_template(config["templates"][template_path])
 
     return template
