@@ -6,18 +6,22 @@ vars: {
     layout-engine: tala
   }
 }
+{% set source_color = color_class(class_) -%}
+{% set legend = namespace(visible=source_color != default_color) -%}
 {{ class_.name }} {
   style {
-    fill: "{{ color_class(class_) }}"
+    fill: "{{ source_color }}"
     shadow: true
   }
 }
 
 {% for relation in class_.relations %}
 {% for dest_class in relation.destination_class | selectattr("is_cim_data_type", "false") %}
+{% set dest_color = color_class(dest_class) -%}
+{% set legend.visible = legend.visible or dest_color != default_color -%}
 {{ dest_class.name }} {
   style {
-    fill: "{{ color_class(dest_class) }}"
+    fill: "{{ dest_color }}"
     shadow: true
   }
 }
@@ -40,5 +44,7 @@ choice_{{ relation.name }} -> {{ dest_class.name }}
 {% endfor %}
 {% endfor %}
 
+{% if legend.visible -%}
 {% include "class_page/relations_diagram_legend.d2.jinja2" %}
+{% endif -%}
 ----

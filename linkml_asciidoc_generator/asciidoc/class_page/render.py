@@ -71,6 +71,7 @@ def _render_relations_diagram(
     content = template.render(
         class_=diagram.class_,
         color_class=partial(_get_class_color, config=config),
+        default_color=DEFAULT_COLOR,
     )
 
     return content
